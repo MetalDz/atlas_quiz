@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -183,7 +184,7 @@ fun IndexScreen(
                     QuestionIndexCard(
                         question = q,
                         language = language,
-                        hasLab = AtlasLabs.get(q.id) != null,
+                        hasLab = AtlasLabs.hasLab(q.id),
                         isCompleted = q.id in completedLabs,
                         isBookmarked = q.id in bookmarks,
                         onClick = { onOpenQuestion(q.id) }
@@ -204,6 +205,8 @@ private fun QuestionIndexCard(
     onClick: () -> Unit
 ) {
     val strings = LocalAtlasStrings.current
+    val title = remember(question.id, language) { AtlasQuestions.titleFor(question, language) }
+    val subtitle = remember(question.id, language) { AtlasQuestions.subtitleFor(question, language) }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -239,14 +242,14 @@ private fun QuestionIndexCard(
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = AtlasQuestions.titleFor(question, language),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = AtlasQuestions.subtitleFor(question, language),
+                    text = subtitle,
                     style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

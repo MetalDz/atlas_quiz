@@ -34,7 +34,7 @@ class AtlasPreferences(context: Context) {
 
     fun getLanguage(): AppLanguage {
         val code = prefs.getString(KEY_LANGUAGE, AppLanguage.AR.code)
-        return if (code == AppLanguage.EN.code) AppLanguage.EN else AppLanguage.AR
+        return AppLanguage.entries.firstOrNull { it.code == code } ?: AppLanguage.AR
     }
 
     fun setLanguage(language: AppLanguage) {

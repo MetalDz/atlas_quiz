@@ -31,9 +31,17 @@ object AtlasLabEngine {
         condition: Boolean,
         language: AppLanguage,
         arMsg: String = "راجع التسلسل والكميات. لا يجوز أن يتجاوز الجزء الإجمالي.",
-        enMsg: String = "Review sequence and quantities. A part cannot exceed the total."
+        enMsg: String = "Review sequence and quantities. A part cannot exceed the total.",
+        frMsg: String = "Vérifiez la séquence et les quantités. Une partie ne peut dépasser le total."
     ) {
-        if (!condition) throw IllegalArgumentException(if (language == AppLanguage.EN) enMsg else arMsg)
+        if (!condition) {
+            val msg = when (language) {
+                AppLanguage.AR -> arMsg
+                AppLanguage.EN -> enMsg
+                AppLanguage.FR -> frMsg
+            }
+            throw IllegalArgumentException(msg)
+        }
     }
 
     private fun pos(language: AppLanguage, vararg values: Double) {
@@ -41,7 +49,8 @@ object AtlasLabEngine {
             values.all { it > 0.0 },
             language,
             "المقام أو الأجل أو الكمية المطلوبة يجب أن تكون موجبة.",
-            "Denominators, terms, and required quantities must be positive."
+            "Denominators, terms, and required quantities must be positive.",
+            "Les dénominateurs, durées et quantités requises doivent être positifs."
         )
     }
 
@@ -56,15 +65,20 @@ object AtlasLabEngine {
         if (r != 0.0) (p - pv(p, r, n)) / (r / 100.0) else p * n
 
     private fun num(v: Double): NumberValue = NumberValue(v)
-    private fun txt(s: String, language: AppLanguage): TextValue =
-        TextValue(AtlasLabsEn.translateOutput(s, language))
+    private fun txt(s: String, language: AppLanguage): TextValue = TextValue(
+        when (language) {
+            AppLanguage.AR -> s
+            AppLanguage.EN -> AtlasLabsEn.translateOutput(s, AppLanguage.EN)
+            AppLanguage.FR -> AtlasLabsFr.translateOutput(s)
+        }
+    )
 
     fun evaluate(
         lab: LabDefinition,
         rawTrialInputs: List<Double>,
         language: AppLanguage = AppLanguage.AR
     ): LabEvaluation {
-        val localizedLab = AtlasLabsEn.localizeLab(lab, language)
+        val localizedLab = AtlasLabs.get(lab.id, language) ?: lab
         val baseOutputs = compute(localizedLab, lab.baseValues, language)
         val trialOutputs = compute(localizedLab, rawTrialInputs, language)
         val changed = rawTrialInputs.indices
@@ -86,12 +100,13 @@ object AtlasLabEngine {
         language: AppLanguage = AppLanguage.AR
     ): List<LabCellValue> {
         val canonicalLab = AtlasLabs.get(lab.id) ?: lab
-        val displayLab = AtlasLabsEn.localizeLab(canonicalLab, language)
+        val displayLab = AtlasLabs.get(lab.id, language) ?: canonicalLab
         check(
             v.size == canonicalLab.fields.size,
             language,
             "أدخل قيمة رقمية لكل حقل.",
-            "Enter a numeric value for every field."
+            "Enter a numeric value for every field.",
+            "Saisissez une valeur numérique pour chaque champ."
         )
         canonicalLab.fields.forEachIndexed { j, f ->
             val displayField = displayLab.fields.getOrElse(j) { f }
@@ -100,20 +115,23 @@ object AtlasLabEngine {
                 x.isFinite() && abs(x) <= 1e12,
                 language,
                 "أدخل قيمة رقمية لكل حقل في حدود تريليون.",
-                "Enter a finite number within ±1 trillion."
+                "Enter a finite number within ±1 trillion.",
+                "Saisissez un nombre fini inférieur à ±1 000 milliards."
             )
             check(
                 x >= 0.0 || f.contains("±"),
                 language,
                 "الإشارة السالبة غير مسموحة في $displayField",
-                "Negative values are not allowed in \"$displayField\"."
+                "Negative values are not allowed in \"$displayField\".",
+                "Les valeurs négatives ne sont pas autorisées dans « $displayField »."
             )
             if (isIntegerField(f)) {
                 check(
                     x == floor(x),
                     language,
                     "استعمل عددًا صحيحًا في $displayField",
-                    "Use a whole integer in \"$displayField\"."
+                    "Use a whole integer in \"$displayField\".",
+                    "Utilisez un nombre entier dans « $displayField »."
                 )
             }
             if (f.contains("1 أو 0")) {
@@ -121,7 +139,8 @@ object AtlasLabEngine {
                     x == 0.0 || x == 1.0,
                     language,
                     "الاختيار صفر أو واحد في $displayField",
-                    "Enter 0 or 1 in \"$displayField\"."
+                    "Enter 0 or 1 in \"$displayField\".",
+                    "Saisissez 0 ou 1 dans « $displayField »."
                 )
             }
             if (f.contains("%")) {
@@ -129,7 +148,8 @@ object AtlasLabEngine {
                     x <= 100.0,
                     language,
                     "النسب في هذه التجربة من 0 إلى 100",
-                    "Percentages in this lab must be between 0 and 100."
+                    "Percentages in this lab must be between 0 and 100.",
+                    "Les pourcentages dans ce labo doivent être compris entre 0 et 100."
                 )
             }
             if (timeLimitRegex.containsMatchIn(f)) {
@@ -137,7 +157,8 @@ object AtlasLabEngine {
                     x <= 365.0,
                     language,
                     "الحد في المثال 365",
-                    "Maximum allowed in this example is 365."
+                    "Maximum allowed in this example is 365.",
+                    "Le maximum autorisé dans cet exemple est 365."
                 )
             }
         }
@@ -147,7 +168,8 @@ object AtlasLabEngine {
                 result.all { it is TextValue || (it is NumberValue && it.value.isFinite()) },
             language,
             "تعذر الحساب، راجع القيم",
-            "Unable to calculate; please review the values."
+            "Unable to calculate; please review the values.",
+            "Calcul impossible ; vérifiez les valeurs saisies."
         )
         return result
     }
@@ -513,7 +535,13 @@ object AtlasLabEngine {
         103 -> {
             val t = v[0]; val a = v[1]; val b = v[2]; val x = v[3]; val y = v[4]; val p = v[5]; val q = v[6]
             pos(lang, x, y)
-            check(a <= 300.0 && b <= 300.0, lang, "حد كل منتج 300 لحصر وقت البحث", "Max cap per product is 300 to bound search time.")
+            check(
+                a <= 300.0 && b <= 300.0,
+                lang,
+                "حد كل منتج 300 لحصر وقت البحث",
+                "Max cap per product is 300 to bound search time.",
+                "Plafond max. de 300 par produit pour limiter le temps de recherche."
+            )
             var bestU = 0
             var bestV = 0
             var bestZ = -1.0
@@ -539,7 +567,13 @@ object AtlasLabEngine {
             val rec: LabCellValue = if (b != 0.0) num(pct(a - b, b, lang)) else txt("غير ممكن من الصفر", lang)
             listOf(num(pct(b - a, a, lang)), rec, num(n * b), num(100.0 - l))
         }
-        else -> throw IllegalArgumentException(if (lang == AppLanguage.EN) "Unknown lab: $id" else "مختبر غير معروف: $id")
+        else -> throw IllegalArgumentException(
+            when (lang) {
+                AppLanguage.AR -> "مختبر غير معروف: $id"
+                AppLanguage.EN -> "Unknown lab: $id"
+                AppLanguage.FR -> "Labo inconnu : $id"
+            }
+        )
     }
 
     fun lab102PerspectiveNote(
@@ -553,25 +587,34 @@ object AtlasLabEngine {
         val out1 = formatCell(trialOutputs[1])
         val out2 = formatCell(trialOutputs[2])
         val out4 = formatCell(trialOutputs[4])
-        val isReady = out2 == "جاهزة للترحيل" || out2 == "Ready to post"
-        if (language == AppLanguage.EN) {
-            return when (index) {
-                0 -> "Reviewer Inbox • $out0. Invoice vs. receipt variance: ${formatNumber(n - r)} units. Confirm owner before toggling approval."
-                1 -> "Three-Way Match • $out1. Total diff vs. PO: ${formatNumber(n * f - q * p)}; price diff on invoiced qty: ${formatNumber(n * (f - p))}."
+        val isReady = out2 == "جاهزة للترحيل" || out2 == "Ready to post" || out2 == "Prête à comptab."
+        return when (language) {
+            AppLanguage.EN -> when (index) {
+                0 -> "Review Worklist • $out0. Invoice vs. receipt variance: ${formatNumber(n - r)} units. Confirm owner before toggling approval."
+                1 -> "Three-Way Match • $out1. Total diff vs. PO: ${formatNumber(n * f - q * p)}; price diff on invoiced qty: ${formatNumber(n * (f - p))}. Total value may match while a physical shortage remains."
                 else -> "Invoice Ledger • $out2. $out4. " + if (isReady) {
-                    "Each side equals ${formatNumber(n * f)}."
+                    "Debit = Credit = ${formatNumber(n * f)}."
                 } else {
                     "Resolve the source document first, then re-test."
                 }
             }
-        }
-        return when (index) {
-            0 -> "قائمة المراجع • $out0. الفرق بين الفاتورة والاستلام ${formatNumber(n - r)} وحدة. تحقق من المسؤول قبل تغيير خانة الاعتماد."
-            1 -> "المطابقة الثلاثية • $out1. اختلاف القيمة عن الطلب ${formatNumber(n * f - q * p)}، وأثر فرق السعر على الكمية المفوترة ${formatNumber(n * (f - p))}. قد تتطابق القيمة مع بقاء نقص فعلي."
-            else -> "دفتر الفواتير • $out2. $out4. " + if (isReady) {
-                "قيمة كل طرف ${formatNumber(n * f)}"
-            } else {
-                "عالج المستند المصدر أولًا ثم أعد الاختبار."
+            AppLanguage.FR -> when (index) {
+                0 -> "File de révision • $out0. Écart facture / réception : ${formatNumber(n - r)} unités. Confirmez le responsable avant validation."
+                1 -> "Contrôle 3 voies • $out1. Écart total vs commande : ${formatNumber(n * f - q * p)} ; écart prix sur qté facturée : ${formatNumber(n * (f - p))}. Le montant peut coïncider malgré un manque physique."
+                else -> "Journal factures • $out2. $out4. " + if (isReady) {
+                    "Débit = Crédit = ${formatNumber(n * f)}."
+                } else {
+                    "Corrigez d’abord la pièce source puis retestez."
+                }
+            }
+            AppLanguage.AR -> when (index) {
+                0 -> "قائمة المراجع • $out0. الفرق بين الفاتورة والاستلام ${formatNumber(n - r)} وحدة. تحقق من المسؤول قبل تغيير خانة الاعتماد."
+                1 -> "المطابقة الثلاثية • $out1. اختلاف القيمة عن الطلب ${formatNumber(n * f - q * p)}، وأثر فرق السعر على الكمية المفوترة ${formatNumber(n * (f - p))}. قد تتطابق القيمة مع بقاء نقص فعلي."
+                else -> "دفتر الفواتير • $out2. $out4. " + if (isReady) {
+                    "قيمة كل طرف ${formatNumber(n * f)}"
+                } else {
+                    "عالج المستند المصدر أولًا ثم أعد الاختبار."
+                }
             }
         }
     }
@@ -581,14 +624,17 @@ object AtlasLabEngine {
         is NumberValue -> formatNumber(cell.value)
     }
 
-    fun formatNumber(value: Double): String {
-        val cleaned = if (abs(value) < 1e-8) 0.0 else value
-        val nf = NumberFormat.getNumberInstance(Locale.US).apply {
+    private val numberFormatLocal = object : ThreadLocal<NumberFormat>() {
+        override fun initialValue(): NumberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
             maximumFractionDigits = 4
             minimumFractionDigits = 0
             isGroupingUsed = true
         }
-        return nf.format(cleaned)
+    }
+
+    fun formatNumber(value: Double): String {
+        val cleaned = if (abs(value) < 1e-8) 0.0 else value
+        return numberFormatLocal.get()!!.format(cleaned)
     }
 
     fun formatInput(value: Double): String {
@@ -620,8 +666,8 @@ object AtlasLabEngine {
 
     fun buildCsv(lab: LabDefinition, evaluation: LabEvaluation, language: AppLanguage = AppLanguage.AR): String {
         fun esc(s: String): String = "\"${s.replace("\"", "\"\"")}\""
-        val localized = AtlasLabsEn.localizeLab(lab, language)
-        val sb = StringBuilder("\uFEFF")
+        val localized = AtlasLabs.get(lab.id, language) ?: lab
+        val sb = StringBuilder(512).append("\uFEFF")
         sb.appendLine("Question,Field,Base,Trial")
         localized.fields.forEachIndexed { idx, field ->
             sb.appendLine(

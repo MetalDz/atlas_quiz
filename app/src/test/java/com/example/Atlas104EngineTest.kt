@@ -3,6 +3,7 @@ package com.example
 import com.example.data.AtlasLabEngine
 import com.example.data.AtlasLabs
 import com.example.data.AtlasLabsEn
+import com.example.data.AtlasLabsFr
 import com.example.data.AtlasQuestions
 import com.example.data.AtlasReferences
 import com.example.model.AppLanguage
@@ -14,7 +15,7 @@ import org.junit.Test
 class Atlas104EngineTest {
 
     @Test
-    fun allQuestionsAndLabsAreCompleteInBothLanguages() {
+    fun allQuestionsAndLabsAreCompleteInAllThreeLanguages() {
         assertEquals(104, AtlasQuestions.all.size)
         assertEquals(44, AtlasLabs.all.size)
         assertTrue(AtlasReferences.all.containsKey("0"))
@@ -22,23 +23,31 @@ class Atlas104EngineTest {
 
         for (id in 1..104) {
             assertTrue("Missing EN translation for Q$id", AtlasQuestions.hasEnglishTranslation(id))
+            assertTrue("Missing FR translation for Q$id", AtlasQuestions.hasFrenchTranslation(id))
             val q = AtlasQuestions.get(id)!!
             assertTrue("Blank EN title for Q$id", AtlasQuestions.titleFor(q, AppLanguage.EN).isNotBlank())
             assertTrue("Empty EN paragraphs for Q$id", AtlasQuestions.paragraphsFor(q, AppLanguage.EN).isNotEmpty())
+            assertTrue("Blank FR title for Q$id", AtlasQuestions.titleFor(q, AppLanguage.FR).isNotBlank())
+            assertTrue("Empty FR paragraphs for Q$id", AtlasQuestions.paragraphsFor(q, AppLanguage.FR).isNotEmpty())
         }
 
         AtlasLabs.all.values.forEach { lab ->
+            assertTrue("hasLab false for Lab ${lab.id}", AtlasLabs.hasLab(lab.id))
             val en = AtlasLabsEn.byId[lab.id]
             assertNotNull("Missing EN translation for Lab ${lab.id}", en)
             assertEquals("Lab ${lab.id} EN field count mismatch", lab.fields.size, en!!.fields.size)
             assertEquals("Lab ${lab.id} EN header count mismatch", lab.headers.size, en.headers.size)
+            val fr = AtlasLabsFr.byId[lab.id]
+            assertNotNull("Missing FR translation for Lab ${lab.id}", fr)
+            assertEquals("Lab ${lab.id} FR field count mismatch", lab.fields.size, fr!!.fields.size)
+            assertEquals("Lab ${lab.id} FR header count mismatch", lab.headers.size, fr.headers.size)
         }
     }
 
     @Test
-    fun all44LabsComputeBaseAndAltInArabicAndEnglish() {
+    fun all44LabsComputeBaseAndAltInArabicEnglishAndFrench() {
         AtlasLabs.all.values.forEach { lab ->
-            listOf(AppLanguage.AR, AppLanguage.EN).forEach { lang ->
+            listOf(AppLanguage.AR, AppLanguage.EN, AppLanguage.FR).forEach { lang ->
                 val baseEval = AtlasLabEngine.evaluate(lab, lab.baseValues, lang)
                 assertEquals("Lab ${lab.id} ($lang) base count", lab.headers.size, baseEval.baseOutputs.size)
                 val altEval = AtlasLabEngine.evaluate(lab, lab.altValues, lang)
@@ -59,6 +68,8 @@ class Atlas104EngineTest {
         assertEquals(listOf("80", "6,300", "0", "تحرير دون قيد بيع"), r42Alt)
         val r42EnAlt = AtlasLabEngine.compute(lab42, lab42.altValues, AppLanguage.EN).map { AtlasLabEngine.formatCell(it) }
         assertEquals("Release (no sale entry)", r42EnAlt[3])
+        val r42FrAlt = AtlasLabEngine.compute(lab42, lab42.altValues, AppLanguage.FR).map { AtlasLabEngine.formatCell(it) }
+        assertEquals("Débloquée (sans écriture)", r42FrAlt[3])
 
         // Lab 68 Base & Alt (PDF p.41)
         val lab68 = AtlasLabs.get(68)!!
@@ -89,6 +100,8 @@ class Atlas104EngineTest {
         assertEquals(listOf("تحقيق فرق", "فرق استلام", "مسودة محجوزة", "5,000", "لا قيد"), r102Base)
         val r102Alt = AtlasLabEngine.compute(lab102, lab102.altValues).map { AtlasLabEngine.formatCell(it) }
         assertEquals(listOf("مهمة مكتملة", "متطابقة", "جاهزة للترحيل", "5,000", "مدين وسيط ودائن مورد"), r102Alt)
+        val r102FrAlt = AtlasLabEngine.compute(lab102, lab102.altValues, AppLanguage.FR).map { AtlasLabEngine.formatCell(it) }
+        assertEquals("Prête à comptab.", r102FrAlt[2])
 
         // Lab 103 Base & Alt (PDF p.58)
         val lab103 = AtlasLabs.get(103)!!
@@ -123,10 +136,13 @@ class Atlas104EngineTest {
     }
 
     @Test
-    fun bilingualSearchIndexAndNormalizationWork() {
+    fun trilingualSearchIndexAndNormalizationWork() {
         assertEquals("احسب", AtlasQuestions.normalizeArabicSearch("أحسب"))
         assertEquals("42", AtlasQuestions.normalizeArabicSearch("٤٢"))
         assertEquals("104", AtlasQuestions.normalizeArabicSearch("١٠٤"))
+        assertEquals("impot", AtlasQuestions.normalizeArabicSearch("Impôt"))
+        assertEquals("cout rendu", AtlasQuestions.normalizeArabicSearch("Coût rendu"))
+        assertEquals("equilibre", AtlasQuestions.normalizeArabicSearch("Équilibre"))
 
         val taxQuery = AtlasQuestions.normalizeArabicSearch("ضريبة")
         assertTrue(AtlasQuestions.matchesSearch(1, taxQuery))
@@ -134,8 +150,34 @@ class Atlas104EngineTest {
         val landedQuery = AtlasQuestions.normalizeArabicSearch("landed cost")
         assertTrue(AtlasQuestions.matchesSearch(3, landedQuery))
 
+        val frTaxQuery = AtlasQuestions.normalizeArabicSearch("impot")
+        assertTrue(AtlasQuestions.matchesSearch(1, frTaxQuery))
+
+        val frCoutQuery = AtlasQuestions.normalizeArabicSearch("cout")
+        assertTrue(AtlasQuestions.matchesSearch(3, frCoutQuery))
+
         val ifrs18Query = AtlasQuestions.normalizeArabicSearch("ifrs 18")
         assertTrue(AtlasQuestions.all.any { AtlasQuestions.matchesSearch(it.id, ifrs18Query) } ||
             AtlasReferences.all.values.any { AtlasQuestions.normalizeArabicSearch(it.label).contains(ifrs18Query) })
+    }
+
+    @Test
+    fun frenchDomainTerminologyHasNoKnownErrors() {
+        val allFrQuestionText = (1..104).joinToString(" ") { id ->
+            val q = AtlasQuestions.get(id)!!
+            AtlasQuestions.titleFor(q, AppLanguage.FR) + " " + AtlasQuestions.paragraphsFor(q, AppLanguage.FR).joinToString(" ")
+        }
+        val forbiddenTerms = listOf("JVBRG", "TAEG", "Jour paie", "gain manqué", "enchère d’appel", "tableau de bord équilibré")
+        forbiddenTerms.forEach { bad ->
+            assertTrue("Forbidden term '$bad' found in FR questions", !allFrQuestionText.contains(bad))
+        }
+        val allFrLabText = AtlasLabsFr.byId.values.joinToString(" ") {
+            it.title + " " + it.description + " " + it.fields.joinToString(" ") + " " + it.headers.joinToString(" ")
+        }
+        forbiddenTerms.forEach { bad ->
+            assertTrue("Forbidden term '$bad' found in FR labs", !allFrLabText.contains(bad))
+        }
+        assertTrue(allFrQuestionText.contains("JVAERG"))
+        assertTrue(allFrLabText.contains("TEA %"))
     }
 }

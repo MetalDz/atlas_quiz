@@ -136,8 +136,14 @@ class AtlasViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleLanguage() {
+        val entries = AppLanguage.entries
+        val nextIndex = (entries.indexOf(_uiState.value.language) + 1) % entries.size
+        setLanguage(entries[nextIndex])
+    }
+
+    fun setLanguage(nextLang: AppLanguage) {
         val current = _uiState.value
-        val nextLang = if (current.language == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
+        if (current.language == nextLang) return
         prefs.setLanguage(nextLang)
         val strings = AtlasStrings.of(nextLang)
 
@@ -266,10 +272,10 @@ class AtlasViewModel(application: Application) : AndroidViewModel(application) {
             val raw = state.labInputs.getOrNull(i).orEmpty()
             val value = AtlasLabEngine.parseNumber(raw)
             if (value == null) {
-                val msg = if (lang == AppLanguage.EN) {
-                    "Enter a valid number in \"${lab.fields[i]}\"."
-                } else {
-                    "أدخل قيمة رقمية صحيحة في حقل: ${lab.fields[i]}"
+                val msg = when (lang) {
+                    AppLanguage.AR -> "أدخل قيمة رقمية صحيحة في حقل: ${lab.fields[i]}"
+                    AppLanguage.EN -> "Enter a valid number in \"${lab.fields[i]}\"."
+                    AppLanguage.FR -> "Saisissez un nombre valide dans « ${lab.fields[i]} »."
                 }
                 _uiState.update {
                     it.copy(
@@ -305,10 +311,10 @@ class AtlasViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         } catch (e: IllegalArgumentException) {
-            val fallback = if (lang == AppLanguage.EN) {
-                "Unable to calculate; please review the values."
-            } else {
-                "تعذر الحساب، راجع القيم"
+            val fallback = when (lang) {
+                AppLanguage.AR -> "تعذر الحساب، راجع القيم"
+                AppLanguage.EN -> "Unable to calculate; please review the values."
+                AppLanguage.FR -> "Calcul impossible ; vérifiez les valeurs."
             }
             _uiState.update {
                 it.copy(
@@ -372,22 +378,22 @@ class AtlasViewModel(application: Application) : AndroidViewModel(application) {
 
     fun filteredQuestions(state: AtlasUiState = _uiState.value): List<AtlasQuestion> {
         val s = AtlasQuestions.normalizeArabicSearch(state.searchQuery)
+        if (s.isEmpty() && state.questionFilter == QuestionFilter.ALL) {
+            return AtlasQuestions.all
+        }
         val isDigitsOnly = s.isNotEmpty() && s.all { it.isDigit() }
+        val targetId = if (isDigitsOnly) s.toIntOrNull() else null
         return AtlasQuestions.all.filter { q ->
             val filterOk = when (state.questionFilter) {
                 QuestionFilter.ALL -> true
                 QuestionFilter.FIRST -> q.id <= 58
                 QuestionFilter.SECOND -> q.id >= 59
-                QuestionFilter.LABS_ONLY -> AtlasLabs.get(q.id) != null
+                QuestionFilter.LABS_ONLY -> AtlasLabs.hasLab(q.id)
                 QuestionFilter.BOOKMARKED -> q.id in state.bookmarks
             }
             if (!filterOk) return@filter false
             if (s.isEmpty()) return@filter true
-            if (isDigitsOnly) {
-                q.id == s.toIntOrNull()
-            } else {
-                AtlasQuestions.matchesSearch(q.id, s)
-            }
+            if (isDigitsOnly) q.id == targetId else AtlasQuestions.matchesSearch(q.id, s)
         }
     }
 

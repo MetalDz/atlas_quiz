@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,9 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +32,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AtlasLabs
+import com.example.model.AppLanguage
 import com.example.model.ToolSection
 import com.example.ui.components.AtlasDiamondBadge
 import com.example.ui.components.AtlasHeroBackdrop
@@ -50,14 +60,16 @@ import com.example.ui.theme.LocalAtlasStrings
 fun HomeScreen(
     completedLabs: Set<Int>,
     darkMode: Boolean,
+    currentLanguage: AppLanguage,
     onToggleDarkMode: () -> Unit,
-    onToggleLanguage: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onOpenQuestion: (Int) -> Unit,
     onOpenToolsSection: (ToolSection) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = LocalAtlasColors.current
     val strings = LocalAtlasStrings.current
+    var langMenuExpanded by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -100,24 +112,80 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            // Live AR / EN language toggle pill (48dp touch target)
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color.White.copy(alpha = 0.14f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clickable(onClick = onToggleLanguage)
-                                    .semantics { contentDescription = strings.switchLangDesc }
-                                    .testTag("language_toggle_button")
-                            ) {
-                                Text(
-                                    text = strings.switchLangPill,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ext.headerText,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
+                            // Live AR / EN / FR language selector dropdown (48dp touch target)
+                            Box {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color.White.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clickable { langMenuExpanded = true }
+                                        .semantics { contentDescription = strings.switchLangDesc }
+                                        .testTag("language_toggle_button")
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = currentLanguage.shortPill,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ext.headerText
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.ArrowDropDown,
+                                            contentDescription = null,
+                                            tint = ext.headerText,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = langMenuExpanded,
+                                    onDismissRequest = { langMenuExpanded = false }
+                                ) {
+                                    AppLanguage.entries.forEach { lang ->
+                                        val isSelected = lang == currentLanguage
+                                        DropdownMenuItem(
+                                            text = {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = lang.shortPill,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = lang.nativeLabel,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            },
+                                            trailingIcon = if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            } else null,
+                                            onClick = {
+                                                langMenuExpanded = false
+                                                onSelectLanguage(lang)
+                                            },
+                                            modifier = Modifier.testTag("language_option_${lang.code}")
+                                        )
+                                    }
+                                }
                             }
                             IconButton(
                                 onClick = onToggleDarkMode,
@@ -258,7 +326,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         pair.forEach { (id, title) ->
-                            val hasLab = AtlasLabs.get(id) != null
+                            val hasLab = AtlasLabs.hasLab(id)
                             val isDone = id in completedLabs
                             Surface(
                                 shape = RoundedCornerShape(14.dp),

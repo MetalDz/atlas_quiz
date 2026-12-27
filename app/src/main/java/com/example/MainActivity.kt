@@ -132,7 +132,9 @@ private fun AtlasAppShell(viewModel: AtlasViewModel) {
     ) {
         viewModel.filteredQuestions(state)
     }
-    val activeQuestion = state.selectedQuestionId?.let { AtlasQuestions.get(it) }
+    val activeQuestion = remember(state.selectedQuestionId) {
+        state.selectedQuestionId?.let { AtlasQuestions.get(it) }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 840.dp
@@ -252,8 +254,9 @@ private fun AtlasAppShell(viewModel: AtlasViewModel) {
                                 AppTab.HOME -> HomeScreen(
                                     completedLabs = state.completedLabs,
                                     darkMode = state.darkMode,
+                                    currentLanguage = state.language,
                                     onToggleDarkMode = viewModel::toggleDarkMode,
-                                    onToggleLanguage = viewModel::toggleLanguage,
+                                    onSelectLanguage = viewModel::setLanguage,
                                     onOpenQuestion = { id -> viewModel.openQuestion(id) },
                                     onOpenToolsSection = viewModel::openToolsSection
                                 )

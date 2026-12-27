@@ -27,7 +27,7 @@ internal val atlasQuestionsEn1To58: Map<Int, QuestionTranslation> = mapOf(
         paragraphs = listOf(
             "Start with the contract and timing of control transfer, then match purchase order, bill of lading, goods receipt, and carrier invoice. Landed cost includes everything necessary to bring inventory to its present location and condition, such as inbound freight and non-refundable duties. Separate recoverable taxes, abnormal waste, and post-sale distribution costs.",
             "Two items weigh 300 kg and 700 kg. Allocating 1,000 of freight by weight assigns 300 and 700. If item A represents 80% of shipment value, its share of 200 value-based insurance is 160. Using a single allocation driver distorts product margins.",
-            "When direct freight is incurred before the invoice arrives, accrue inventory debit and freight payable credit using a documented estimate. Upon billing, adjust the difference between remaining inventory and COGS. For freight forwarders, gross vs. net revenue depends on the principal-versus-agent assessment. Try Lab 66."
+            "When direct freight is incurred before the invoice arrives, debit Inventory and credit Accrued Freight using a documented estimate. Upon billing, adjust the difference between remaining inventory and COGS. For freight forwarders, gross vs. net revenue depends on the principal-versus-agent assessment. Try Lab 66."
         )
     ),
     4 to QuestionTranslation(
@@ -129,7 +129,7 @@ internal val atlasQuestionsEn1To58: Map<Int, QuestionTranslation> = mapOf(
     16 to QuestionTranslation(
         title = "Cash Flows & Working Capital",
         paragraphs = listOf(
-            "Cash flow measures movement over a period; working capital is a balance at a point in time. In French functional analysis, FRNG equals stable resources minus stable uses; BFR equals operating inventory plus receivables minus operating payables; net cash equals FRNG minus total working capital need.",
+            "Cash flow measures movement over a period; working capital is a balance at a point in time. In French functional analysis, FRNG (net long-term funding) equals stable resources minus stable uses; BFR (operating working capital need) equals operating inventory plus receivables minus operating payables; net cash equals FRNG minus total working capital need.",
             "Stable resources of 700 minus fixed assets of 500 yield FRNG of 200. Inventory 150 + receivables 100 − payables 80 give BFR of 170, leaving net cash of 30 assuming no other items. New credit sales grow receivables and can drain cash despite accounting profit.",
             "IAS 7 splits cash flows into operating, investing, and financing. Under the indirect method, adjust profit for non-cash items and operating working capital changes—never subtract the entire ending balance. Verify with Lab 80."
         )
@@ -425,7 +425,7 @@ internal val atlasQuestionsEn1To58: Map<Int, QuestionTranslation> = mapOf(
     53 to QuestionTranslation(
         title = "What Is the ATLAS Guided Training App?",
         paragraphs = listOf(
-            "A local training app built for this lecture series. Its guided edition contains four cases across 19 steps, from workshop funding through portfolio testing. Roles represent handoff accountability—not enterprise authentication. This Part 3 app is independent of it.",
+            "A local training app built for this lecture series. Its guided edition contains four cases across 19 steps, from workshop funding through portfolio testing. Roles represent handoff accountability—not enterprise authentication. This Supplement 3 app is independent of it.",
             "In Case 2, profit of 37,000 minus receivables increase 48,000 and inventory increase 22,500 explains a -33,500 operating cash flow. In Case 3, an order did not execute because opening price breached the limit.",
             "Review the previous edition's training cases starting from reconciliation, record any hold rationale, and avoid mixing hypothetical workshop figures with real company disclosures."
         )
@@ -449,7 +449,7 @@ internal val atlasQuestionsEn1To58: Map<Int, QuestionTranslation> = mapOf(
     56 to QuestionTranslation(
         title = "Payment Terms, Controls, Standards & Fees",
         paragraphs = listOf(
-            "Terms '2/10 net 30' mean a 2% discount if paid within 10 days; otherwise the full amount is due on day 30. Separate cash discounts from collection fees and FX differences, and check variable-consideration impact under the applicable revenue standard.",
+            "Terms '2/10 net 30' mean a 2% discount if paid within 10 days; otherwise the full amount is due on day 30. Separate cash discounts from collection fees and FX differences, and check variable-consideration impact under the applicable revenue standard (e.g., IFRS 15).",
             "A 10,000 invoice paid on day 8 nets 9,800 after the 2% discount. A 1% collection fee deducts 98, leaving 9,702 arriving at the bank. Reconcile that against the bank statement and flag any variance.",
             "Track baseline date, due-date calendar, fee rate, rule version, and tolerance caps. Keep group-reporting adjustments independent from bank cash movements. Lab 56 tests late payments, fees, and reconciliations."
         )

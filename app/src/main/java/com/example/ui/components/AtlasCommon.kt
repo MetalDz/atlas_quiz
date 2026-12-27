@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -97,56 +97,69 @@ fun AtlasDiamondBadge(
 fun AtlasHeroBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val ext = LocalAtlasColors.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val gradientColors = remember(ext.headerBg) {
+        listOf(
+            ext.headerBg,
+            ext.headerBg.copy(
+                red = (ext.headerBg.red * 0.72f + 0.04f).coerceAtMost(1f),
+                green = (ext.headerBg.green * 1.18f).coerceAtMost(1f),
+                blue = (ext.headerBg.blue * 1.05f).coerceAtMost(1f)
+            )
+        )
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        ext.headerBg,
-                        ext.headerBg.copy(red = (ext.headerBg.red * 0.72f + 0.04f).coerceAtMost(1f), green = (ext.headerBg.green * 1.18f).coerceAtMost(1f), blue = (ext.headerBg.blue * 1.05f).coerceAtMost(1f))
-                    )
-                )
-            )
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            val gridColor = Color.White.copy(alpha = 0.06f)
-            val step = 42.dp.toPx()
-            var x = 0f
-            while (x < w) {
-                drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
-                x += step
-            }
-            var y = 0f
-            while (y < h) {
-                drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-                y += step
-            }
-            // Decorative geometric Atlas diamond on the end edge
-            val cx = if (isRtl) w * 0.14f else w * 0.86f
-            val cy = h * 0.48f
-            val r = minOf(w, h) * 0.34f
-            val diamond = Path().apply {
-                moveTo(cx, cy - r)
-                lineTo(cx + r, cy)
-                lineTo(cx, cy + r)
-                lineTo(cx - r, cy)
-                close()
-            }
-            drawPath(diamond, color = Color(0xFF4CC9BD).copy(alpha = 0.16f), style = Stroke(width = 3f))
-            val innerR = r * 0.58f
-            val inner = Path().apply {
-                moveTo(cx, cy - innerR)
-                lineTo(cx + innerR, cy)
-                lineTo(cx, cy + innerR)
-                lineTo(cx - innerR, cy)
-                close()
-            }
-            drawPath(inner, color = Color(0xFFF0AC4B).copy(alpha = 0.18f), style = Stroke(width = 2.5f))
-        }
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    val bgBrush = Brush.linearGradient(colors = gradientColors)
+                    val gridColor = Color.White.copy(alpha = 0.06f)
+                    val step = 42.dp.toPx()
+                    val cx = if (isRtl) w * 0.14f else w * 0.86f
+                    val cy = h * 0.48f
+                    val r = minOf(w, h) * 0.34f
+                    val diamond = Path().apply {
+                        moveTo(cx, cy - r)
+                        lineTo(cx + r, cy)
+                        lineTo(cx, cy + r)
+                        lineTo(cx - r, cy)
+                        close()
+                    }
+                    val innerR = r * 0.58f
+                    val inner = Path().apply {
+                        moveTo(cx, cy - innerR)
+                        lineTo(cx + innerR, cy)
+                        lineTo(cx, cy + innerR)
+                        lineTo(cx - innerR, cy)
+                        close()
+                    }
+                    val outerColor = Color(0xFF4CC9BD).copy(alpha = 0.16f)
+                    val innerColor = Color(0xFFF0AC4B).copy(alpha = 0.18f)
+                    val outerStroke = Stroke(width = 3f)
+                    val innerStroke = Stroke(width = 2.5f)
+                    onDrawBehind {
+                        drawRect(brush = bgBrush)
+                        var x = 0f
+                        while (x < w) {
+                            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                            x += step
+                        }
+                        var y = 0f
+                        while (y < h) {
+                            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                            y += step
+                        }
+                        drawPath(diamond, color = outerColor, style = outerStroke)
+                        drawPath(inner, color = innerColor, style = innerStroke)
+                    }
+                }
+        )
         content()
     }
 }
@@ -160,6 +173,9 @@ fun AtlasProgressCard(
     val ext = LocalAtlasColors.current
     val strings = LocalAtlasStrings.current
     val progress = (completedCount.toFloat() / totalCount.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val pctText = remember(completedCount, totalCount) {
+        AtlasLabEngine.formatNumber(progress * 100.0)
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -197,7 +213,7 @@ fun AtlasProgressCard(
                 text = if (completedCount == 0) {
                     strings.progressEmptyHint
                 } else {
-                    strings.progressPctFormat(AtlasLabEngine.formatNumber(progress * 100.0))
+                    strings.progressPctFormat(pctText)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -1,8 +1,11 @@
 package com.example.model
 
-enum class AppLanguage(val code: String) {
-    AR("ar"),
-    EN("en")
+import androidx.compose.runtime.Immutable
+
+enum class AppLanguage(val code: String, val nativeLabel: String, val shortPill: String) {
+    AR("ar", "العربية", "AR"),
+    EN("en", "English", "EN"),
+    FR("fr", "Français", "FR")
 }
 
 enum class AppTab(val label: String) {
@@ -41,6 +44,7 @@ enum class LabDomain(val label: String, val ids: List<Int>) {
     SYSTEMS("الأنظمة والتحسين", listOf(97, 102, 103))
 }
 
+@Immutable
 data class AtlasQuestion(
     val id: Int,
     val title: String,
@@ -48,21 +52,27 @@ data class AtlasQuestion(
     val refIds: List<String>,
     val paragraphs: List<String>
 ) {
-    val code: String get() = id.toString().padStart(2, '0')
-    val isCodingQuestion: Boolean get() = id in 59..63
+    val code: String = id.toString().padStart(2, '0')
+    val isCodingQuestion: Boolean = id in 59..63
 }
 
+@Immutable
 data class AtlasReference(
     val id: String,
     val label: String,
     val url: String
 )
 
+@Immutable
 sealed interface LabCellValue {
+    @Immutable
     data class NumberValue(val value: Double) : LabCellValue
+
+    @Immutable
     data class TextValue(val text: String) : LabCellValue
 }
 
+@Immutable
 data class LabDefinition(
     val id: Int,
     val relatedConceptId: Int,
@@ -78,6 +88,7 @@ data class LabDefinition(
         get() = baseValues.toMutableList().also { it[altFieldIndex] = altFieldValue }
 }
 
+@Immutable
 data class LabEvaluation(
     val labId: Int,
     val baseInputs: List<Double>,
@@ -87,12 +98,14 @@ data class LabEvaluation(
     val changedFields: List<String>
 )
 
+@Immutable
 data class LabPerspectivePreset(
     val label: String,
     val note: String,
     val values: List<Double>? = null
 )
 
+@Immutable
 data class ConsolidationRow(
     val account: String,
     val parent: Double,
@@ -103,6 +116,7 @@ data class ConsolidationRow(
     val isHighlight: Boolean = false
 )
 
+@Immutable
 data class JournalEntryLine(
     val seq: Int,
     val account: String,
@@ -110,6 +124,7 @@ data class JournalEntryLine(
     val crCents: Long
 )
 
+@Immutable
 data class JournalDocResult(
     val docRef: String,
     val lines: List<JournalEntryLine>,

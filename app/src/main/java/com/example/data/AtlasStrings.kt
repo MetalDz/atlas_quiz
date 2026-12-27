@@ -1,7 +1,9 @@
 package com.example.data
 
+import androidx.compose.runtime.Immutable
 import com.example.model.AppLanguage
 
+@Immutable
 data class AtlasUiStrings(
     val brandTitle: String,
     val brandMeta: String,
@@ -334,12 +336,12 @@ object AtlasStrings {
 
     val en = AtlasUiStrings(
         brandTitle = "atlas Quize",
-        brandMeta = "Atlas / Part 3 • Dec 26, 2026",
+        brandMeta = "Atlas / Supplement 3 • Dec 26, 2026",
         tabHome = "Home",
         tabIndex = "Index",
         tabLabs = "Labs",
         tabTools = "Tools",
-        heroEyebrow = "Atlas / Part 3 • Dec 26, 2026",
+        heroEyebrow = "Atlas / Supplement 3 • Dec 26, 2026",
         heroMeta = "104 Questions • 44 Labs • Offline Ready",
         heroHeadline = "How does the decision change when one number moves?",
         heroBody = "Search or open any question. The diamond ◆ marks an interactive lab. Read the assumptions, predict the result, then test the alternative.",
@@ -363,7 +365,7 @@ object AtlasStrings {
         sourcesBannerSub = "All official references [0]–[81] with IFRS 18 readiness & audit notes",
         homeDisclaimer = "All educational values are hypothetical unless a source and date are specified. Do not enter personal data. External links are optional and require internet access. The app runs entirely offline with no account or server.",
         indexTitle = "Questions Index",
-        questionCountSuffix = { n -> "$n items" },
+        questionCountSuffix = { n -> "$n questions" },
         searchPlaceholder = "Question # or keyword like CIF",
         searchDesc = "Search",
         clearSearchDesc = "Clear search",
@@ -459,7 +461,7 @@ object AtlasStrings {
         wsThirdBtn = "One Third (1/3)",
         wsHalfBtn = "One Half (1/2)",
         wsRemainingLabel = "Remaining internal inventory",
-        wsDeferredProfitLabel = { v -> "Deferred profit: $v" },
+        wsDeferredProfitLabel = { v -> "Unrealized profit: $v" },
         wsColItem = "Line Item",
         wsColParent = "Parent",
         wsColSub = "Sub",
@@ -471,21 +473,21 @@ object AtlasStrings {
         wsChecklist = listOf(
             "1. Reconcile the 120 invoice between both ledgers. Assuming 70 paid, the remaining 50 matches receivable/payable. Eliminate Dr Payable / Cr Receivable.",
             "2. Eliminate Dr Sales / Cr Cost of sales for 120. Net gross profit impact is zero up to this step.",
-            "3. Write remaining inventory back to original cost via Dr Cost of sales / Cr Inventory for the unrealized profit.",
-            "4. When remaining goods are sold externally next period, release the deferred profit in the worksheet instead of repeating blindly."
+            "3. Eliminate unrealized profit in remaining inventory: Dr Cost of sales / Cr Inventory.",
+            "4. When remaining goods are sold externally next period, release the previously eliminated profit instead of repeating blindly."
         ),
         practiceTitle = "Professional Practice Priorities (p. 59)",
         practiceNotes = listOf(
             "The biggest professional error is accepting a number before verifying its source document. Separate approval from recording.",
             "Keep dates, versions, and exclusion reasons. Test at least one failure case instead of only reproducing sample numbers.",
-            "Prepare for IFRS 18 (effective annual periods starting Jan 1, 2027, early adoption allowed): review P&L categories, subtotals, and management-defined performance measures.",
+            "Prepare for IFRS 18 (effective annual periods starting Jan 1, 2027, early adoption allowed): review P&L categories, subtotals, and management-defined performance measures (MPMs).",
             "For field practice, split invoice preparation vs. receipt approval in Lab 102, and compare two Hujja rule versions on identical data."
         ),
         startGuideTitle = "Quick Start & Offline Usage",
         resetProgressBtn = "Reset Progress",
         resetProgressToast = "Progress cleared",
         startGuideNotes = listOf(
-            "Atlas Part 3 (Dec 26, 2026) — runs 100% locally with no account or server required.",
+            "Atlas Supplement 3 (Dec 26, 2026) — runs 100% locally with no account or server required.",
             "Suggested first-session path: Lab 42 → Lab 68 → Lab 80.",
             "Read the assumption before pressing Calculate, record your explanation, then press Try Alt.",
             "In Lab 102 explore SAP Fiori / Dynamics 365 / Odoo views; in Lab 103 test all four constrained optimization domains.",
@@ -521,5 +523,6 @@ object AtlasStrings {
     fun of(language: AppLanguage): AtlasUiStrings = when (language) {
         AppLanguage.AR -> ar
         AppLanguage.EN -> en
+        AppLanguage.FR -> atlasStringsFr
     }
 }

@@ -98,13 +98,28 @@ object AtlasLabs {
         )
     )
 
+    private val allEn: Map<Int, LabDefinition> by lazy(LazyThreadSafetyMode.NONE) {
+        all.mapValues { (_, lab) -> AtlasLabsEn.localizeLab(lab, com.example.model.AppLanguage.EN) }
+    }
+
+    private val allFr: Map<Int, LabDefinition> by lazy(LazyThreadSafetyMode.NONE) {
+        all.mapValues { (_, lab) -> AtlasLabsFr.localizeLab(lab) }
+    }
+
+    fun hasLab(id: Int): Boolean = all.containsKey(id)
+
     fun get(id: Int): LabDefinition? = all[id]
 
-    fun get(id: Int, language: com.example.model.AppLanguage): LabDefinition? {
-        val base = all[id] ?: return null
-        return AtlasLabsEn.localizeLab(base, language)
+    fun get(id: Int, language: com.example.model.AppLanguage): LabDefinition? = when (language) {
+        com.example.model.AppLanguage.AR -> all[id]
+        com.example.model.AppLanguage.EN -> allEn[id]
+        com.example.model.AppLanguage.FR -> allFr[id]
     }
 
     fun lab103PerspectivesFor(language: com.example.model.AppLanguage): List<LabPerspectivePreset> =
-        if (language == com.example.model.AppLanguage.EN) AtlasLabsEn.lab103PerspectivesEn else lab103Perspectives
+        when (language) {
+            com.example.model.AppLanguage.AR -> lab103Perspectives
+            com.example.model.AppLanguage.EN -> AtlasLabsEn.lab103PerspectivesEn
+            com.example.model.AppLanguage.FR -> AtlasLabsFr.lab103PerspectivesFr
+        }
 }
