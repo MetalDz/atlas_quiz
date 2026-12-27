@@ -1,0 +1,6 @@
+{
+  "name": "atlas Quize",
+  "description": "Bilingual Arabic/English accounting, financial engineering & software lab with 104 questions, 44 interactive calculators, consolidation worksheet, and coding sandbox.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

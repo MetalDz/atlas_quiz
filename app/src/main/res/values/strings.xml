@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">atlas Quize</string>
+    <string name="app_subtitle">المحاسبة • الهندسة المالية • البرمجيات</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_index">الفهرس</string>
+    <string name="tab_labs">المختبرات</string>
+    <string name="tab_tools">الأدوات</string>
+    <string name="search_placeholder">رقم السؤال أو كلمة مثل CIF</string>
+    <string name="btn_calculate">احسب</string>
+    <string name="btn_try_alt">جرّب البديل</string>
+    <string name="btn_reset_base">استعادة الأساس</string>
+    <string name="btn_clear">تفريغ</string>
+    <string name="btn_export_csv">مشاركة / حفظ CSV</string>
+    <string name="btn_back">رجوع</string>
+    <string name="btn_prev">السابق</string>
+    <string name="btn_next">التالي</string>
+    <string name="btn_copy_code">نسخ الكود</string>
+    <string name="msg_code_copied">تم نسخ الكود</string>
+</resources>

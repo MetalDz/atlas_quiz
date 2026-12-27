@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>سطر فاتورة</title>
+<style>body{font:20px/2 Tahoma;margin:8% auto;max-width:620px;padding:20px;background:#eef6f4;color:#143951}input,button{font:inherit;max-width:90%}output{display:block;color:#075d51}</style>
+<h1>سطر فاتورة • 59 و63</h1>
+<p>ثمن القطعة 19.90. جرّب ثلاث قطع، ثم عدّل الكمية. افتح المصدر في محرّر نصوص لدراسة الربط.</p>
+<form id="bill"><label for="qty">عدد القطع </label><input id="qty" type="number" min="1" max="100000" step="1" value="3" required>
+<button>احسب</button><output id="net"></output></form>
+<script>
+const qty=document.getElementById('qty'),net=document.getElementById('net')
+qty.oninput=()=>net.textContent=''
+document.getElementById('bill').onsubmit=e=>{
+ e.preventDefault()
+ const q=qty.valueAsNumber
+ if(Number.isInteger(q)&&q>0) net.textContent='الإجمالي '+(q*1990/100).toFixed(2)
+}
+</script></html>
